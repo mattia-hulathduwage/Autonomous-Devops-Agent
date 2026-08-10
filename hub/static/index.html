@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ACR-Win Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #171d2e; --border: #2a3247; --text: #e6e9f0; --muted: #8b93a7;
+    --ok: #34d399; --warn: #fbbf24; --crit: #f87171; --off: #6b7280; --accent: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: 0.3px; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  main { padding: 24px 28px; display: grid; gap: 24px; max-width: 1100px; margin: 0 auto; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 0 0 14px; }
+  .agents { display: flex; gap: 10px; flex-wrap: wrap; }
+  .agent-pill { display: flex; align-items: center; gap: 8px; background: #1e2540; border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.online { background: var(--ok); }
+  .dot.offline { background: var(--off); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.detected { background: #3730a3; color: #c7d2fe; }
+  .badge.authorized { background: #1e3a5f; color: #93c5fd; }
+  .badge.dispatched { background: #1e3a5f; color: #93c5fd; }
+  .badge.pending_approval { background: #78350f; color: var(--warn); }
+  .badge.approved, .badge.succeeded { background: #064e3b; color: var(--ok); }
+  .badge.rejected, .badge.failed { background: #5b1a1a; color: var(--crit); }
+  .tier { font-size: 11px; color: var(--muted); }
+  button { background: var(--accent); border: none; color: #0f1420; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-right: 6px; }
+  button.reject { background: transparent; border: 1px solid var(--crit); color: var(--crit); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  .log { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); max-width: 320px; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ACR-Win <span>Autonomous Container Remediation</span></h1>
+  <div class="agents" id="agents"></div>
+</header>
+<main>
+  <section>
+    <h2>Pending Approval</h2>
+    <table id="pending-table"><thead>
+      <tr><th>Container</th><th>Signal</th><th>Tier</th><th>Proposed Action</th><th>Reasoning</th><th></th></tr>
+    </thead><tbody></tbody></table>
+    <div class="empty" id="pending-empty" style="display:none">Nothing waiting on you. Good.</div>
+  </section>
+
+  <section>
+    <h2>Incident History</h2>
+    <table id="history-table"><thead>
+      <tr><th>Time</th><th>Container</th><th>Tier</th><th>Action</th><th>Status</th></tr>
+    </thead><tbody></tbody></table>
+  </section>
+</main>
+
+<script>
+const API = "/api/v1";
+
+function badge(status) {
+  return `<span class="badge ${status}">${status.replace('_',' ')}</span>`;
+}
+
+async function decide(id, approve) {
+  await fetch(`${API}/incidents/${id}/decision`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approve }),
+  });
+  refresh();
+}
+
+async function refresh() {
+  const [agents, incidents] = await Promise.all([
+    fetch(`${API}/agents`).then(r => r.json()),
+    fetch(`${API}/incidents`).then(r => r.json()),
+  ]);
+
+  document.getElementById("agents").innerHTML = agents.length
+    ? agents.map(a => `<div class="agent-pill"><span class="dot ${a.online ? 'online' : 'offline'}"></span>${a.agent_id}</div>`).join("")
+    : `<span style="color:var(--muted); font-size:13px">no agents registered yet</span>`;
+
+  const pending = incidents.filter(i => i.status === "pending_approval");
+  document.getElementById("pending-empty").style.display = pending.length ? "none" : "block";
+  document.querySelector("#pending-table tbody").innerHTML = pending.map(i => `
+    <tr>
+      <td>${i.container_name}</td>
+      <td class="log">${i.signal}</td>
+      <td class="tier">${i.diagnosis_tier}</td>
+      <td>${i.action || '<span class="log">none proposed</span>'}</td>
+      <td class="log">${i.reasoning}</td>
+      <td>
+        ${i.action ? `<button onclick="decide(${i.id}, true)">Approve</button>` : ""}
+        <button class="reject" onclick="decide(${i.id}, false)">Reject</button>
+      </td>
+    </tr>`).join("");
+
+  document.querySelector("#history-table tbody").innerHTML = incidents.map(i => `
+    <tr>
+      <td class="log">${new Date(i.detected_at).toLocaleString()}</td>
+      <td>${i.container_name}</td>
+      <td class="tier">${i.diagnosis_tier}</td>
+      <td>${i.action || '-'}</td>
+      <td>${badge(i.status)}</td>
+    </tr>`).join("");
+}
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

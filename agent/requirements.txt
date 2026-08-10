@@ -1,0 +1,4 @@
+docker>=7.1
+psutil>=6.1
+requests>=2.32
+python-dotenv>=1.0
