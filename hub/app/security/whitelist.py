@@ -11,6 +11,9 @@ full stop, no exceptions — and the incident is routed to manual approval inste
 
 WHITELISTED_ACTIONS: dict[str, str] = {
     "restart_container": "Restart the container (container.restart())",
+    "start_dependencies": (
+        "Start any stopped containers in the same Docker Compose project, then restart the container"
+    ),
     "clear_cache": "Exec into the container and clear its temp/cache directory",
     "cleanup_disk": "Exec into the container and remove old logs / temp files",
 }

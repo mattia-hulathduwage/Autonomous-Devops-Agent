@@ -19,8 +19,8 @@ validates any remediation against a command whitelist, and executes safe fixes a
   polls `/agents/{id}/commands` for anything the Hub has authorized, executes it via
   the local whitelist executor, and reports the result back.
 - **The Hub never lets the AI execute anything directly.** Gemini is only allowed to
-  pick one of a fixed set of named actions (`restart_container`, `cleanup_disk`,
-  `clear_cache`) — it cannot return arbitrary shell text. If it picks something outside
+  pick one of a fixed set of named actions (`restart_container`, `start_dependencies`,
+  `cleanup_disk`, `clear_cache`) — it cannot return arbitrary shell text. If it picks something outside
   that set, or its own confidence is low, the incident is marked `pending_approval` and
   shows up in the dashboard for a human to approve/reject.
 

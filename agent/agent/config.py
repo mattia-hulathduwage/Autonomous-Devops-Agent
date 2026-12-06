@@ -11,11 +11,11 @@ def _csv(value: str) -> set[str]:
 
 
 class Settings:
-    hub_url: str = os.getenv("HUB_URL", "http://localhost:8000").rstrip("/")
+    hub_url: str = os.getenv("HUB_URL", "http://127.0.0.1:8000").rstrip("/")
     api_key: str = os.getenv("AGENT_API_KEY", "dev-shared-key-change-me")
     agent_id: str = os.getenv("AGENT_ID", socket.gethostname())
 
-    poll_interval_seconds: int = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
+    poll_interval_seconds: int = int(os.getenv("POLL_INTERVAL_SECONDS", "5"))
     heartbeat_interval_seconds: int = int(os.getenv("HEARTBEAT_INTERVAL_SECONDS", "60"))
     incident_debounce_seconds: int = int(os.getenv("INCIDENT_DEBOUNCE_SECONDS", "90"))
     log_tail_lines: int = int(os.getenv("LOG_TAIL_LINES", "100"))

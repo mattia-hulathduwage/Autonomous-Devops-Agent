@@ -4,6 +4,7 @@ import time
 from docker.errors import DockerException
 
 from agent import docker_monitor, executor, hub_client
+from agent.log_streamer import LogStreamer
 from agent.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -26,6 +27,8 @@ def main() -> None:
         time.sleep(5)
     logger.info("registered with hub")
 
+    LogStreamer().start()
+
     last_heartbeat = 0.0
 
     while True:
@@ -36,10 +39,14 @@ def main() -> None:
             last_heartbeat = loop_start
 
         try:
-            failing = docker_monitor.scan(client) + docker_monitor.check_host_disk(client)
+            failing, snapshots = docker_monitor.scan_and_snapshot(client)
+            failing += docker_monitor.check_host_disk(client)
         except DockerException as e:
             logger.warning("docker scan failed, will retry next cycle: %s", e)
-            failing = []
+            failing, snapshots = [], None
+
+        if snapshots is not None:
+            hub_client.report_containers(snapshots)
 
         for fc in failing:
             result = hub_client.send_telemetry(fc.name, fc.signal, fc.log_snippet, fc.cpu_percent, fc.memory_percent)
@@ -50,7 +57,7 @@ def main() -> None:
                 )
 
         for cmd in hub_client.poll_commands():
-            success, detail = executor.execute(client, cmd["container_name"], cmd["action"])
+            success, detail = executor.execute(client, cmd["container_name"], cmd["action"], cmd.get("command", ""))
             hub_client.report_outcome(cmd["incident_id"], success, detail)
 
         elapsed = time.monotonic() - loop_start

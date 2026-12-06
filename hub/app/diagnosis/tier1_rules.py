@@ -16,7 +16,9 @@ class RuleMatch:
 # Order matters: first match wins. (rule_name, compiled pattern, action)
 _RULES: list[tuple[str, re.Pattern, str]] = [
     ("disk_full", re.compile(r"no space left on device|resource:disk_full", re.I), "cleanup_disk"),
-    ("connection_refused", re.compile(r"connection refused|econnrefused", re.I), "restart_container"),
+    # Usually the *other* side is down (e.g. the database), so start any stopped
+    # containers in the same Compose project before restarting this one.
+    ("connection_refused", re.compile(r"connection refused|econnrefused", re.I), "start_dependencies"),
     ("segfault", re.compile(r"segmentation fault|sigsegv", re.I), "restart_container"),
     ("java_heap", re.compile(r"outofmemoryerror|java heap space", re.I), "restart_container"),
     ("cpu_exhaustion", re.compile(r"resource:cpu_high", re.I), "restart_container"),
