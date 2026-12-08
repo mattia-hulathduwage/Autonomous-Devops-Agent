@@ -16,7 +16,10 @@ interface Props {
 /** Incident history with an organisation filter that scopes both the tiles and the table. */
 export function HistoryPage({ user, incidents, orgs }: Props) {
   const isSuper = user.role === "super";
-  const [scope, setScope] = useState<string>(ALL);
+  // "Show all" on an org page links here as /history?org=<id>, pre-filtered to that org.
+  const [scope, setScope] = useState<string>(
+    () => new URLSearchParams(window.location.search).get("org") ?? ALL,
+  );
 
   const keysFor = (org: Organization) =>
     new Set(org.apps.flatMap((a) => a.containers.map((c) => containerKey(c.agent_id, c.container_name))));

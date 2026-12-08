@@ -4,15 +4,23 @@ import { StatusBadge } from "./StatusBadge";
 import { ActionLabel } from "./ActionLabel";
 import { CommandBox } from "./CommandBox";
 import { whatWillRun } from "../api/whitelist";
+import { onLinkClick } from "../lib/router";
 
 export function IncidentHistoryTable({
   incidents,
   title = "Incident History",
+  limit,
+  moreHref,
 }: {
   incidents: Incident[];
   title?: string;
+  /** Show at most this many rows; with `moreHref`, the last row links to the rest. */
+  limit?: number;
+  moreHref?: string;
 }) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const shown = limit !== undefined ? incidents.slice(0, limit) : incidents;
+  const hidden = incidents.length - shown.length;
 
   return (
     <section className="panel">
@@ -31,7 +39,7 @@ export function IncidentHistoryTable({
             </tr>
           </thead>
           <tbody>
-            {incidents.map((i) => {
+            {shown.map((i) => {
               const expanded = expandedId === i.id;
               return (
                 <Fragment key={i.id}>
@@ -91,6 +99,15 @@ export function IncidentHistoryTable({
                 </Fragment>
               );
             })}
+            {hidden > 0 && moreHref && (
+              <tr>
+                <td colSpan={5} style={{ textAlign: "center" }}>
+                  <a href={moreHref} onClick={onLinkClick(moreHref)}>
+                    Show all {incidents.length} incidents in History →
+                  </a>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       )}

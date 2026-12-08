@@ -202,7 +202,12 @@ export function OrgPage({ user, org, orgs, containers, incidents, loaded, onChan
 
       {isSuper && <OrgMembers org={org} />}
 
-      <IncidentHistoryTable incidents={orgIncidents} title="Recent incidents" />
+      <IncidentHistoryTable
+        incidents={orgIncidents}
+        title="Recent incidents"
+        limit={10}
+        moreHref={`/history?org=${org.id}`}
+      />
 
       {dialog?.kind === "editOrg" && (
         <NameDescriptionModal
